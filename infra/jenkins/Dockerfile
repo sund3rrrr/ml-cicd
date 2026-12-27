@@ -15,6 +15,6 @@ COPY plugins.txt /usr/share/jenkins/ref/plugins.txt
 RUN jenkins-plugin-cli --plugin-file /usr/share/jenkins/ref/plugins.txt
 
 # Конфігурація Jenkins (користувач, облікові дані, сервер Gitea, job) — у коді
-COPY casc.yaml /var/jenkins_home/casc/casc.yaml
-ENV CASC_JENKINS_CONFIG=/var/jenkins_home/casc/casc.yaml \
+COPY casc.yaml /etc/jenkins/casc.yaml
+ENV CASC_JENKINS_CONFIG=/etc/jenkins/casc.yaml \
     JAVA_OPTS="-Djenkins.install.runSetupWizard=false"

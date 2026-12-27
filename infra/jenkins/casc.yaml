@@ -45,7 +45,7 @@ jobs:
         branchSources {
           branchSource {
             source {
-              gitea {
+              giteaSCMSource {
                 id('gitea-ml-app')
                 serverUrl('http://gitea:3000')
                 repoOwner('${GITEA_ADMIN}')
