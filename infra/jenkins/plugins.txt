@@ -1,0 +1,10 @@
+# Плагіни Jenkins (встановлюються під час збирання образу jenkins-plugin-cli)
+configuration-as-code
+job-dsl
+workflow-aggregator
+workflow-multibranch
+pipeline-stage-view
+git
+gitea
+junit
+timestamper

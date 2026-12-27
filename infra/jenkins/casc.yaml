@@ -1,0 +1,68 @@
+# Jenkins Configuration as Code: усе налаштування Jenkins описано тут,
+# значення ${...} беруться зі змінних оточення контейнера (infra/.env).
+jenkins:
+  systemMessage: "ЛР-4: CI для ml-app — pull request у Gitea → webhook → Jenkins Pipeline"
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "${JENKINS_ADMIN}"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          # токен доступу Gitea: Jenkins читає через API репозиторій і pull request'и
+          - usernamePassword:
+              scope: GLOBAL
+              id: gitea-creds
+              description: "Gitea access token"
+              username: "${GITEA_ADMIN}"
+              password: "${GITEA_TOKEN}"
+
+unclassified:
+  location:
+    url: "http://localhost:8080/"
+  giteaServers:
+    servers:
+      - displayName: "Gitea"
+        serverUrl: "http://gitea:3000"        # адреса в мережі docker compose
+        aliasUrl: "http://localhost:3000"     # адреса з ROOT_URL (у подіях webhook)
+        manageHooks: false                    # webhook створює ./cicd.sh webhook
+
+jobs:
+  # Multibranch Pipeline з джерелом Gitea: лише виявлення pull request'ів.
+  # Збірка запускається подією webhook, Jenkinsfile береться з pull request'у.
+  - script: |
+      multibranchPipelineJob('ml-app') {
+        displayName('ml-app — pull requests')
+        description('CI для pull request репозиторію mlops/ml-app у Gitea')
+        branchSources {
+          branchSource {
+            source {
+              gitea {
+                id('gitea-ml-app')
+                serverUrl('http://gitea:3000')
+                repoOwner('${GITEA_ADMIN}')
+                repository('ml-app')
+                credentialsId('gitea-creds')
+                traits {
+                  giteaPullRequestDiscovery {
+                    strategyId(2)
+                  }
+                }
+              }
+            }
+          }
+        }
+        orphanedItemStrategy {
+          discardOldItems {
+            numToKeep(20)
+          }
+        }
+      }

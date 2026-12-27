@@ -1,0 +1,48 @@
+# Локальний CI-стенд: Gitea (git-сервер) + Jenkins (CI-сервер) у контейнерах.
+#   ./cicd.sh up          — запуск і налаштування
+#   Gitea:   http://localhost:3000
+#   Jenkins: http://localhost:8080
+# Облікові дані — у infra/.env (створюється скриптом).
+name: ml-cicd
+
+services:
+  gitea:
+    image: gitea/gitea:1.27.3
+    container_name: gitea
+    environment:
+      - USER_UID=1000
+      - USER_GID=1000
+      - GITEA__database__DB_TYPE=sqlite3
+      - GITEA__server__ROOT_URL=http://localhost:3000/
+      - GITEA__server__SSH_DOMAIN=localhost
+      - GITEA__security__INSTALL_LOCK=true            # без веб-майстра встановлення
+      - GITEA__service__DISABLE_REGISTRATION=true
+      - GITEA__webhook__ALLOWED_HOST_LIST=*           # дозволити webhook на локальні адреси (jenkins)
+    ports:
+      - "3000:3000"
+    volumes:
+      - gitea-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:3000/api/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  jenkins:
+    build: ./jenkins
+    image: ml-cicd-jenkins:1.0
+    container_name: jenkins
+    user: root                                        # доступ до docker.sock (лише навчальний стенд)
+    env_file: .env                                    # облікові дані для casc.yaml
+    ports:
+      - "8080:8080"
+    volumes:
+      - jenkins-data:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      gitea:
+        condition: service_healthy
+
+volumes:
+  gitea-data:
+  jenkins-data:
