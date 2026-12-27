@@ -61,9 +61,9 @@ set_env() { # set_env KEY VALUE — записати значення в .env
   export "$1=$2"
 }
 
-gitea_api() { # gitea_api METHOD PATH [JSON]
-  curl -fsS -X "$1" "$GITEA_URL/api/v1$2" -H "Authorization: token $GITEA_TOKEN" \
-       -H "Content-Type: application/json" ${3:+-d "$3"}
+gitea_api() { # gitea_api METHOD PATH [JSON] — JSON через stdin, щоб не зіпсувати UTF-8 в аргументах
+  printf '%s' "${3:-}" | curl -fsS -X "$1" "$GITEA_URL/api/v1$2" -H "Authorization: token $GITEA_TOKEN" \
+       -H "Content-Type: application/json" ${3:+--data-binary @-}
 }
 jenkins_api() { curl -fsS -u "$JENKINS_ADMIN:$JENKINS_ADMIN_PASSWORD" "$JENKINS_URL$1"; }
 
@@ -180,7 +180,7 @@ import datetime
 for j in d["jobs"]:
     b = j["lastBuild"] or {}
     t = datetime.datetime.fromtimestamp(b.get("timestamp", 0) / 1000).strftime("%Y-%m-%d %H:%M:%S")
-    print(f"{j[\"name\"]:<8} #{b.get(\"number\",\"-\"):<3} {str(b.get(\"result\")):<8} {t}  {b.get(\"duration\",0)/1000:.0f} c")'
+    print("%-8s #%-3s %-8s %s  %.0f c" % (j["name"], b.get("number", "-"), b.get("result"), t, b.get("duration", 0) / 1000))'
 }
 
 cmd_log() { # cmd_log [PR-N]
@@ -199,7 +199,7 @@ cmd_hooks() {
   title "Webhook репозиторію $GITEA_ADMIN/$REPO"
   gitea_api GET "/repos/$GITEA_ADMIN/$REPO/hooks" | json '
 for h in d:
-    print(f"id={h[\"id\"]}  type={h[\"type\"]}  active={h[\"active\"]}  events={h[\"events\"]}  url={h[\"config\"][\"url\"]}")'
+    print("id=%s  type=%s  active=%s  events=%s  url=%s" % (h["id"], h["type"], h["active"], h["events"], h["config"]["url"]))'
   echo "Історія доставки: $GITEA_URL/$GITEA_ADMIN/$REPO/settings/hooks (відкрити webhook → Recent Deliveries)"
 }
 
