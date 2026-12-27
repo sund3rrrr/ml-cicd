@@ -65,7 +65,7 @@ gitea_api() { # gitea_api METHOD PATH [JSON] — JSON через stdin, щоб �
   printf '%s' "${3:-}" | curl -fsS -X "$1" "$GITEA_URL/api/v1$2" -H "Authorization: token $GITEA_TOKEN" \
        -H "Content-Type: application/json" ${3:+--data-binary @-}
 }
-jenkins_api() { curl -fsS -u "$JENKINS_ADMIN:$JENKINS_ADMIN_PASSWORD" "$JENKINS_URL$1"; }
+jenkins_api() { curl -gfsS -u "$JENKINS_ADMIN:$JENKINS_ADMIN_PASSWORD" "$JENKINS_URL$1"; }
 
 wait_url() { # wait_url URL секунд
   for ((i = 0; i < $2; i++)); do curl -fs -o /dev/null "$1" && return 0; sleep 2; done

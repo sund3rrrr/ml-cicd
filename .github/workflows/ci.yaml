@@ -1,0 +1,33 @@
+# CI на GitHub: запускається лише подією pull request (ручного запуску немає).
+# Збирає Docker-образ застосунку і запускає в ньому тести.
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t ml-app:pr-${{ github.event.number }} .
+
+      - name: Run tests
+        run: docker run --rm ml-app:pr-${{ github.event.number }} pytest
+
+      - name: Model metrics
+        run: docker run --rm ml-app:pr-${{ github.event.number }} cat /model/metrics.json
+
+      - name: Smoke test API
+        run: |
+          docker run -d --name ml-app -p 8000:8000 ml-app:pr-${{ github.event.number }}
+          for i in $(seq 20); do curl -fs localhost:8000/health && break; sleep 1; done
+          echo
+          curl -fs -X POST localhost:8000/predict -H 'Content-Type: application/json' \
+            -d "$(docker exec ml-app python -c 'import json; from sklearn.datasets import load_wine; print(json.dumps(load_wine(as_frame=True).data.iloc[0].to_dict()))')"
+          echo
+          docker rm -f ml-app
