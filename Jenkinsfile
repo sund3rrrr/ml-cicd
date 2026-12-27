@@ -18,8 +18,8 @@ pipeline {
           env.TAG = "${env.BRANCH_NAME}-${env.BUILD_NUMBER}".toLowerCase()
           env.IMAGE = "ml-app:${env.TAG}"
         }
-        echo "Pull request #${env.CHANGE_ID}: ${env.CHANGE_TITLE}"
-        echo "Гілка ${env.CHANGE_BRANCH} -> ${env.CHANGE_TARGET}, автор ${env.CHANGE_AUTHOR}"
+        echo "Pull request #${env.CHANGE_ID}: гілка ${env.CHANGE_BRANCH} -> ${env.CHANGE_TARGET}"
+        echo "Образ збірки: ${env.IMAGE}"
         sh 'git log -1 --format="Коміт %h: %s"'
         sh 'docker version --format "Docker Engine {{.Server.Version}}"'
       }
@@ -28,7 +28,7 @@ pipeline {
     stage('Build') {
       steps {
         // збірка застосунку: образ із залежностями, кодом, тестами і навченою моделлю
-        sh 'docker build -t "$IMAGE" .'
+        sh 'docker build --progress=plain -t "$IMAGE" .'
         sh 'docker image ls "$IMAGE"'
       }
     }

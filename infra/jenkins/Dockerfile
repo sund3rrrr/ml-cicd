@@ -2,9 +2,9 @@
 FROM jenkins/jenkins:lts-jdk21
 
 USER root
-# Docker CLI: Jenkins керує Docker хостової машини через змонтований /var/run/docker.sock
+# Docker CLI + buildx: Jenkins керує Docker хостової машини через змонтований /var/run/docker.sock
 RUN apt-get update \
- && apt-get install -y --no-install-recommends docker-cli curl \
+ && apt-get install -y --no-install-recommends docker-cli docker-buildx curl \
  && rm -rf /var/lib/apt/lists/* \
  # Gitea віддає посилання для клонування з ROOT_URL (http://localhost:3000), а з контейнера
  # Jenkins Gitea доступна за ім'ям сервісу — git підміняє адресу
